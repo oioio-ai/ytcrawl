@@ -261,6 +261,12 @@ func (r *run) qmdSync() {
 			return
 		}
 	}
+	// Rescan first: embed only covers docs already in the collection index,
+	// so without `update` newly ingested videos stay invisible to search.
+	if err := runStep(r.ctx, "qmd", "update"); err != nil {
+		r.fail("qmd update: %v", err)
+		return
+	}
 	if err := runStep(r.ctx, "qmd", "embed"); err != nil {
 		r.fail("qmd embed: %v", err)
 	}
