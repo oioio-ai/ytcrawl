@@ -204,11 +204,19 @@ func (r *run) ingest(videoURL string) error {
 	}
 	docPath, err := okf.BuildVideoDoc(infoPath, r.env.File.BundleDir, time.Now())
 	if err != nil {
-		base := filepath.Base(infoPath)
-		if id := strings.TrimSuffix(base, ".info.json"); id != base {
+		if id, idErr := yt.VideoIDFromInfo(infoPath); idErr == nil && id != "" {
 			_ = yt.UnmarkArchive(r.env.ArchivePath(), id)
 		}
 		return fmt.Errorf("to_okf: %w", err)
+	}
+	// Mark only after full success: yt-dlp never writes the archive line
+	// under --skip-download, so the pipeline owns the dedupe record.
+	if id, idErr := yt.VideoIDFromInfo(infoPath); idErr == nil && id != "" {
+		if err := yt.MarkArchive(r.env.ArchivePath(), id); err != nil {
+			r.logf("WARN: archive mark failed for %s: %v", id, err)
+		}
+	} else {
+		r.logf("WARN: could not read video id from %s; not marked", filepath.Base(infoPath))
 	}
 	r.logf("ok: %s", docPath)
 	return nil
@@ -247,7 +255,16 @@ func (r *run) qmdSync() {
 		return
 	}
 	if err := runStep(r.ctx, "qmd", "collection", "add", r.env.File.BundleDir, "--name", r.env.File.QMDCollection); err != nil {
-		r.fail("qmd collection add: %v", err)
+		// Idempotent: an existing collection with the same name is fine.
+		if !strings.Contains(err.Error(), "already exists") {
+			r.fail("qmd collection add: %v", err)
+			return
+		}
+	}
+	// Rescan first: embed only covers docs already in the collection index,
+	// so without `update` newly ingested videos stay invisible to search.
+	if err := runStep(r.ctx, "qmd", "update"); err != nil {
+		r.fail("qmd update: %v", err)
 		return
 	}
 	if err := runStep(r.ctx, "qmd", "embed"); err != nil {

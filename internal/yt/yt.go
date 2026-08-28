@@ -6,6 +6,7 @@ package yt
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"os"
@@ -89,8 +90,10 @@ func ChannelVideoIDs(ctx context.Context, channelURL string) ([]string, error) {
 
 // Ingest downloads metadata + subtitles for one video into workDir using
 // the shared download-archive for dedupe, and returns the info.json path.
-// The archive line is written by yt-dlp only after full success, so failed
-// ingests are retried on a later run.
+// Note: with --skip-download, yt-dlp does NOT write --download-archive lines
+// (marking happens in the download step, which never runs). The caller marks
+// the archive via MarkArchive after the full ingest+transform succeeds, so
+// failed ingests are retried on a later run.
 func Ingest(ctx context.Context, rawURL, archivePath, workDir, cookiesFrom string) (string, error) {
 	args := []string{
 		"--skip-download", "--write-info-json",
@@ -121,6 +124,41 @@ func Ingest(ctx context.Context, rawURL, archivePath, workDir, cookiesFrom strin
 // UnmarkArchive removes the archive line for a video whose ingest succeeded
 // but whose transform failed, so the next run retries the whole video.
 func UnmarkArchive(archivePath, id string) error {
+	return filterArchive(archivePath, id)
+}
+
+// MarkArchive adds the archive line for a video whose ingest+transform fully
+// succeeded, making it the dedupe record for future syncs.
+func MarkArchive(archivePath, id string) error {
+	line := "youtube " + id
+	f, err := os.OpenFile(archivePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	if _, err := f.WriteString(line + "\n"); err != nil {
+		return err
+	}
+	return nil
+}
+
+// VideoIDFromInfo reads the video id from a yt-dlp info.json. The file name
+// is not reliable: the default output template includes the video title.
+func VideoIDFromInfo(infoPath string) (string, error) {
+	data, err := os.ReadFile(infoPath)
+	if err != nil {
+		return "", err
+	}
+	var info struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(data, &info); err != nil {
+		return "", fmt.Errorf("parse info.json %s: %w", infoPath, err)
+	}
+	return info.ID, nil
+}
+
+func filterArchive(archivePath, id string) error {
 	line := "youtube " + id
 	in, err := os.Open(archivePath)
 	if err != nil {
