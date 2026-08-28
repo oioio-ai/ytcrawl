@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/nkbud/ytcrawl/internal/cli"
+	"github.com/oioio-ai/ytcrawl/internal/cli"
 )
 
 func main() {

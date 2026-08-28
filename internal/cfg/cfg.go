@@ -73,7 +73,7 @@ func applyDefaults(f *File) {
 // Load resolves config path (flag > env > default), loads TOML if present,
 // applies defaults, and ensures runtime directories exist.
 func Load(flagPath string) (Env, error) {
-	app := config.App{Name: AppName}
+	app := config.App{Name: AppName, PlatformDirs: true}
 	paths, err := app.DefaultPaths()
 	if err != nil {
 		return Env{}, err

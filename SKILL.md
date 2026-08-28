@@ -7,7 +7,7 @@ metadata:
     os: [darwin, linux]
     requires:
       bins: [ytcrawl, yt-dlp]
-    homepage: https://github.com/nkbud/ytcrawl
+    homepage: https://github.com/oioio-ai/ytcrawl
 ---
 
 # ytcrawl

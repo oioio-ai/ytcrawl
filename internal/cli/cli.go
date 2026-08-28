@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nkbud/ytcrawl/internal/cfg"
-	"github.com/nkbud/ytcrawl/internal/pipeline"
-	"github.com/nkbud/ytcrawl/internal/state"
-	"github.com/nkbud/ytcrawl/internal/yt"
+	"github.com/oioio-ai/ytcrawl/internal/cfg"
+	"github.com/oioio-ai/ytcrawl/internal/pipeline"
+	"github.com/oioio-ai/ytcrawl/internal/state"
+	"github.com/oioio-ai/ytcrawl/internal/yt"
 	"github.com/openclaw/crawlkit/config"
 	"github.com/openclaw/crawlkit/control"
 )
@@ -33,6 +33,7 @@ Usage:
   ytcrawl sync [--max-per-run N] [--no-qmd] [--no-jitter]
                                         run the ingest pipeline (idempotent)
   ytcrawl status [--json]               archive inventory and freshness
+  ytcrawl runs [--limit N] [--json]     recent sync run history
   ytcrawl doctor [--json]               environment self-check
   ytcrawl metadata --json               crawlkit control manifest (for crawlctl)
   ytcrawl version                       print version
@@ -96,6 +97,8 @@ func Main(args []string) int {
 		return cmdSync(ctx, env, jsonMode, cmdArgs)
 	case "status":
 		return cmdStatus(ctx, env, jsonMode)
+	case "runs":
+		return cmdRuns(ctx, env, jsonMode, cmdArgs)
 	case "doctor":
 		return cmdDoctor(ctx, env, jsonMode)
 	default:
@@ -379,6 +382,46 @@ func cmdStatus(ctx context.Context, env cfg.Env, jsonMode bool) int {
 	fmt.Println("config:", env.ConfigPath)
 	fmt.Println("database:", env.Paths.DBPath)
 	fmt.Println("bundle:", env.File.BundleDir)
+	return 0
+}
+
+func cmdRuns(ctx context.Context, env cfg.Env, jsonMode bool, args []string) int {
+	limit := 10
+	for i := 0; i < len(args); i++ {
+		if args[i] == "--limit" && i+1 < len(args) {
+			i++
+			if n, err := strconv.Atoi(args[i]); err == nil && n > 0 {
+				limit = n
+			}
+		}
+	}
+	db, err := state.Open(ctx, env.Paths.DBPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "ytcrawl: %v\n", err)
+		return 1
+	}
+	defer db.Close()
+	runs, err := db.RecentRuns(ctx, limit)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "ytcrawl: %v\n", err)
+		return 1
+	}
+	if jsonMode {
+		data, _ := json.MarshalIndent(runs, "", "  ")
+		fmt.Println(string(data))
+		return 0
+	}
+	if len(runs) == 0 {
+		fmt.Println("no runs recorded yet")
+		return 0
+	}
+	for _, r := range runs {
+		status := "ok"
+		if !r.OK {
+			status = "failed"
+		}
+		fmt.Printf("%s  %-6s ingested %-4d failed %d\n", r.TS, status, r.Ingested, r.Failed)
+	}
 	return 0
 }
 

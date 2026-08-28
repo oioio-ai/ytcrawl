@@ -139,19 +139,32 @@ func (db *DB) RecordRun(ctx context.Context, ok bool, ingested, failed int) erro
 
 // LastRun returns the most recent run row, or nil when none exist.
 func (db *DB) LastRun(ctx context.Context) (*Run, error) {
-	res, err := db.Query(ctx, `select ts, ok, ingested, failed from runs order by ts desc limit 1`)
+	runs, err := db.RecentRuns(ctx, 1)
 	if err != nil {
 		return nil, err
 	}
-	if len(res.Values) == 0 {
+	if len(runs) == 0 {
 		return nil, nil
 	}
-	v := res.Values[0]
-	ts, _ := v["ts"].(string)
-	okInt, _ := v["ok"].(int64)
-	ingested, _ := v["ingested"].(int64)
-	failed, _ := v["failed"].(int64)
-	return &Run{TS: ts, OK: okInt == 1, Ingested: int(ingested), Failed: int(failed)}, nil
+	r := runs[0]
+	return &r, nil
+}
+
+// RecentRuns returns up to limit run rows, newest first.
+func (db *DB) RecentRuns(ctx context.Context, limit int) ([]Run, error) {
+	res, err := db.Query(ctx, `select ts, ok, ingested, failed from runs order by ts desc limit ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	runs := make([]Run, 0, len(res.Values))
+	for _, v := range res.Values {
+		ts, _ := v["ts"].(string)
+		okInt, _ := v["ok"].(int64)
+		ingested, _ := v["ingested"].(int64)
+		failed, _ := v["failed"].(int64)
+		runs = append(runs, Run{TS: ts, OK: okInt == 1, Ingested: int(ingested), Failed: int(failed)})
+	}
+	return runs, nil
 }
 
 // Run is one recorded pipeline run.

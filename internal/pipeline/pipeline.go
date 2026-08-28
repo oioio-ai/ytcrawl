@@ -13,10 +13,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/nkbud/ytcrawl/internal/cfg"
-	"github.com/nkbud/ytcrawl/internal/okf"
-	"github.com/nkbud/ytcrawl/internal/state"
-	"github.com/nkbud/ytcrawl/internal/yt"
+	"github.com/oioio-ai/ytcrawl/internal/cfg"
+	"github.com/oioio-ai/ytcrawl/internal/okf"
+	"github.com/oioio-ai/ytcrawl/internal/state"
+	"github.com/oioio-ai/ytcrawl/internal/yt"
 )
 
 // ErrLocked is returned when another sync already holds the run lock.

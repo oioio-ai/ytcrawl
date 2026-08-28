@@ -31,10 +31,14 @@ losing work.
 
 - language: Go 1.26.6+
 - shared mechanics: `github.com/openclaw/crawlkit` (`config`, `store`, `control`)
-- config: TOML at `~/.config/ytcrawl/config.toml` (env override `YTCRAWL_CONFIG`)
-- state: SQLite at `~/.config/ytcrawl/ytcrawl.db` (channels, queue, runs)
-- dedupe: yt-dlp `--download-archive` at `~/.config/ytcrawl/state/youtube/archive.txt`
-  (THE dedupe store; a video is marked only after full success)
+- config: TOML at platform-native paths —
+  macOS `~/Library/Application Support/ytcrawl/config.toml`,
+  Linux `${XDG_CONFIG_HOME:-~/.config}/ytcrawl/config.toml`
+  (env override `YTCRAWL_CONFIG`; legacy `~/.config/ytcrawl` still loads)
+- state: SQLite in the platform data dir (channels, queue, runs)
+- dedupe: yt-dlp `--download-archive` in the data dir's
+  `state/youtube/archive.txt` (THE dedupe store; a video is marked only
+  after full success)
 - bundle: OKF markdown at `~/.config/ytcrawl/bundles/youtube/`
 - search: QMD collection `youtube` (local GGUF embeddings, no cloud)
 - provider surface: yt-dlp only; no YouTube API, no API keys
@@ -61,6 +65,7 @@ to their crawlctl controller config binaries list.
 | `channels add\|list\|remove` | manage subscriptions |
 | `sync` | full pipeline; idempotent; flock-protected |
 | `status [--json]` | inventory + freshness (crawlkit `control.Status`) |
+| `runs [--limit N] [--json]` | recent sync run history |
 | `doctor [--json]` | environment self-check |
 | `metadata --json` | crawlkit manifest |
 

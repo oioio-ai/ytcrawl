@@ -1,4 +1,4 @@
-module github.com/nkbud/ytcrawl
+module github.com/oioio-ai/ytcrawl
 
 go 1.26.6
 

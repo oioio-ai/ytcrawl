@@ -1,11 +1,15 @@
-# ytcrawl 📼
+# ytcrawl 📼 — Pull YouTube down to earth
+
+[![CI](https://img.shields.io/github/actions/workflow/status/oioio-ai/ytcrawl/ci.yml?branch=main&style=flat-square&label=ci)](https://github.com/oioio-ai/ytcrawl/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/oioio-ai/ytcrawl?style=flat-square)](LICENSE)
 
 Durable, idempotent ingestion of YouTube videos and channels into
 [Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format)
 (OKF) bundles — queryable locally with [QMD](https://github.com/tobi/qmd).
 
-Part of the `openclaw` crawl-app family (`slacrawl`, `discrawl`, `gitcrawl`, …),
-built on the shared [crawlkit](https://github.com/openclaw/crawlkit) library.
+Part of the `openclaw` crawl-app family (`gitcrawl`, `slacrawl`, `discrawl`, …)
+— gitcrawl is to GitHub what ytcrawl is to YouTube — built on the shared
+[crawlkit](https://github.com/openclaw/crawlkit) library.
 Your agent becomes the router — send it a YouTube URL and it lands in a
 searchable, on-device knowledge bundle. Never ingests the same video twice;
 keeps up with new uploads forever.
@@ -33,7 +37,7 @@ Telegram/etc ──URL──▶ agent (router) ──▶ ytcrawl queue <url>
 ## Install
 
 ```bash
-go install github.com/nkbud/ytcrawl/cmd/ytcrawl@latest
+go install github.com/oioio-ai/ytcrawl/cmd/ytcrawl@latest
 ```
 
 Prerequisites: `yt-dlp` (brew install yt-dlp). Optional: `qmd`
@@ -56,7 +60,7 @@ qmd query "topic you remember from a video"
 Install the companion skill so your agent routes YouTube URLs automatically:
 
 ```bash
-git clone https://github.com/nkbud/ytcrawl ~/.openclaw/workspace/skills/ytcrawl
+git clone https://github.com/oioio-ai/ytcrawl ~/.openclaw/workspace/skills/ytcrawl
 ```
 
 Then just send it a video or channel URL — the agent runs
@@ -82,12 +86,15 @@ crawlctl install ytcrawl    # launchd/systemd schedule (replaces cron)
 | `channels add\|list\|remove` | manage subscriptions |
 | `sync` | idempotent ingest pipeline |
 | `status [--json]` | inventory + freshness |
+| `runs [--limit N] [--json]` | recent sync run history |
 | `doctor [--json]` | environment self-check |
 | `metadata --json` | crawlkit control manifest |
 
 ## Configuration
 
-`~/.config/ytcrawl/config.toml` (override path with `--config` or `YTCRAWL_CONFIG`):
+`~/Library/Application Support/ytcrawl/config.toml` on macOS
+(`${XDG_CONFIG_HOME:-~/.config}/ytcrawl/config.toml` on Linux;
+override with `--config` or `YTCRAWL_CONFIG`):
 
 ```toml
 max_per_run = 15                # videos per channel per sync run

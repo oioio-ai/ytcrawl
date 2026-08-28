@@ -1,0 +1,23 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+      - name: Check
+        run: make check
+      - name: Build
+        run: make build
+      - name: Smoke
+        run: |
+          ./bin/ytcrawl version
+          ./bin/ytcrawl metadata --json > /dev/null
